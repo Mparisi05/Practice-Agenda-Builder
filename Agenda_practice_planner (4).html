@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bronco Braves — Practice Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Karla:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<style>
+/* ── RESET & ROOT ─────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:       #111316;
+  --surface:  #1a1d21;
+  --s2:       #22262b;
+  --s3:       #2a2f35;
+  --s4:       #33393f;
+  --border:   #2e333a;
+  --border2:  #3a4047;
+  --text:     #e8eaec;
+  --dim:      #7a8390;
+  --dim2:     #4a5260;
+  --blue:     #0a4da7;
+  --blue-l:   #2d6fd4;
+  --blue-xl:  #5a9af0;
+  --gold:     #d4a843;
+  --gold-d:   #a07c28;
+  --green:    #2a9d5c;
+  --green-l:  #3dc47a;
+  --red:      #c0392b;
+  --red-l:    #e05040;
+
+  /* category colors */
+  --cat-warmup:   #7c5cbc;
+  --cat-hitting:  #c8922a;
+  --cat-defense:  #0a4da7;
+  --cat-baserun:  #c0392b;
+  --cat-pitching: #2a7a4a;
+  --cat-game:     #2a6a8a;
+  --cat-admin:    #4a5260;
+}
+
+html, body {
+  height: 100%;
+  font-family: 'Karla', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+}
+
+/* ── HEADER ──────────────────────────────────────────────────────────────── */
+#header {
+  height: 56px;
+  background: var(--surface);
+  border-bottom: 2px solid var(--blue);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 14px;
+  box-shadow: 0 2px 20px rgba(0,0,0,0.5);
+  flex-shrink: 0;
+}
+
+.logo {
+  width: 36px; height: 36px;
+  background: var(--blue);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+}
+
+.brand-text { flex-shrink: 0; }
+.brand-name { font-weight: 800; font-size: 15px; color: var(--text); line-height: 1.1; }
+.brand-sub  { font-size: 9px; font-weight: 700; color: var(--gold); text-transform: uppercase; letter-spacing: 2px; }
+
+.header-divider { width: 1px; height: 28px; background: var(--border); flex-shrink: 0; }
+
+/* start time */
+.start-wrap { display: flex; align-items: center; gap: 8px; }
+.start-label { font-size: 10px; font-weight: 800; color: var(--dim); text-transform: uppercase; letter-spacing: 1.2px; }
+#start-time {
+  background: var(--s3);
+  border: 1.5px solid var(--border2);
+  border-radius: 7px;
+  color: var(--text);
+  font-family: 'Karla', sans-serif;
+  font-weight: 700; font-size: 13px;
+  padding: 5px 10px;
+  transition: border-color 0.15s;
+}
+#start-time:focus { outline: none; border-color: var(--blue-l); }
+
+/* summary chips */
+.summary { display: flex; gap: 8px; align-items: center; }
+.chip {
+  font-size: 11px; font-weight: 700;
+  padding: 4px 10px; border-radius: 20px;
+  display: flex; align-items: center; gap: 5px;
+}
+.chip-total { background: rgba(10,77,167,0.2); color: var(--blue-xl); border: 1px solid rgba(10,77,167,0.3); }
+.chip-blocks { background: rgba(212,168,67,0.12); color: var(--gold); border: 1px solid rgba(212,168,67,0.2); }
+.chip-end { background: rgba(42,157,92,0.15); color: var(--green-l); border: 1px solid rgba(42,157,92,0.25); }
+
+.spacer { flex: 1; }
+
+/* header buttons */
+.hbtn {
+  display: flex; align-items: center; gap: 7px;
+  padding: 7px 14px; border-radius: 8px;
+  font-family: 'Karla', sans-serif; font-weight: 700; font-size: 12px;
+  cursor: pointer; transition: all 0.15s; border: 1.5px solid var(--border2);
+  background: var(--s2); color: var(--dim); white-space: nowrap;
+}
+.hbtn:hover { border-color: var(--blue-l); color: var(--text); }
+.hbtn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+.hbtn.primary:hover { background: var(--blue-l); }
+.hbtn.danger  { border-color: var(--border2); }
+.hbtn.danger:hover  { border-color: var(--red-l); color: var(--red-l); }
+
+/* ── LAYOUT ──────────────────────────────────────────────────────────────── */
+#app {
+  height: calc(100vh - 56px);
+  display: grid;
+  grid-template-columns: 1fr 300px;
+}
+
+/* ── LEFT: AGENDA ────────────────────────────────────────────────────────── */
+#agenda-col {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-right: 1px solid var(--border);
+}
+
+#agenda-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+#agenda-scroll::-webkit-scrollbar { width: 4px; }
+#agenda-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* empty state */
+#empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--dim);
+  gap: 12px;
+  padding: 40px;
+}
+#empty-state .empty-icon { font-size: 48px; opacity: 0.4; }
+#empty-state .empty-title { font-size: 16px; font-weight: 700; color: var(--dim); }
+#empty-state .empty-sub   { font-size: 12px; color: var(--dim2); text-align: center; line-height: 1.6; }
+
+/* agenda items */
+#agenda-list { display: flex; flex-direction: column; gap: 4px; }
+
+.agenda-item {
+  display: flex;
+  align-items: stretch;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+  transition: box-shadow 0.15s, border-color 0.15s;
+  cursor: default;
+  position: relative;
+}
+.agenda-item:hover { border-color: var(--border2); }
+.agenda-item.drag-over { box-shadow: 0 0 0 2px var(--blue-l); border-color: var(--blue-l); }
+.agenda-item.dragging  { opacity: 0.45; }
+
+/* transition items are visually lighter */
+.agenda-item.is-transition {
+  background: var(--bg);
+  border-style: dashed;
+  border-color: var(--border);
+}
+.agenda-item.is-transition:hover { border-color: var(--border2); }
+
+/* color accent bar */
+.item-accent { width: 4px; flex-shrink: 0; }
+
+/* drag handle */
+.item-drag {
+  display: flex; align-items: center; justify-content: center;
+  width: 28px; flex-shrink: 0;
+  color: var(--dim2); cursor: grab; font-size: 14px;
+  transition: color 0.15s;
+}
+.item-drag:hover { color: var(--dim); }
+.item-drag:active { cursor: grabbing; }
+
+/* icon */
+.item-icon {
+  display: flex; align-items: center; justify-content: center;
+  width: 34px; flex-shrink: 0; font-size: 16px;
+}
+
+/* body */
+.item-body { flex: 1; min-width: 0; padding: 10px 4px 10px 0; }
+.item-name {
+  font-size: 13px; font-weight: 700; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.item-name.editable {
+  background: transparent; border: none; outline: none;
+  font-family: 'Karla', sans-serif; font-size: 13px; font-weight: 700;
+  color: var(--text); width: 100%; cursor: text;
+}
+.item-name.editable:focus { color: var(--blue-xl); }
+.item-meta { font-size: 10px; color: var(--dim); font-weight: 600; margin-top: 2px; }
+
+/* time display */
+.item-time {
+  display: flex; flex-direction: column; align-items: flex-end; justify-content: center;
+  padding: 0 10px; flex-shrink: 0;
+  gap: 2px;
+}
+.item-start { font-size: 12px; font-weight: 800; color: var(--text); }
+.item-end   { font-size: 10px; color: var(--dim); font-weight: 600; }
+
+/* duration control */
+.item-dur {
+  display: flex; align-items: center; flex-shrink: 0;
+  margin: 8px 8px 8px 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.dur-btn {
+  width: 22px; height: 22px;
+  background: var(--s3); border: none; color: var(--dim);
+  font-size: 13px; font-weight: 800; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.12s;
+}
+.dur-btn:hover { background: var(--blue); color: #fff; }
+.dur-val {
+  min-width: 38px; text-align: center;
+  font-size: 11px; font-weight: 800; color: var(--text);
+  background: var(--s2); padding: 0 4px;
+  height: 22px; line-height: 22px;
+}
+
+/* delete */
+.item-del {
+  width: 28px; flex-shrink: 0;
+  background: transparent; border: none; color: var(--dim2);
+  font-size: 16px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: color 0.12s;
+}
+.item-del:hover { color: var(--red-l); }
+
+/* notes row */
+.item-notes-row { padding: 0 10px 8px 66px; }
+.item-notes {
+  width: 100%; background: var(--s3); border: 1px solid var(--border);
+  border-radius: 5px; color: var(--dim); font-family: 'Karla', sans-serif;
+  font-size: 11px; padding: 4px 8px; resize: none;
+  transition: border-color 0.15s, color 0.15s;
+}
+.item-notes:focus { outline: none; border-color: var(--blue-l); color: var(--text); }
+.item-notes::placeholder { color: var(--dim2); }
+
+/* timeline connector */
+.timeline-connector {
+  display: flex; align-items: center; padding: 0 20px;
+  height: 12px; gap: 0;
+}
+.tc-line { width: 2px; height: 100%; background: var(--border); margin-left: 13px; }
+
+/* ── ADD CUSTOM ──────────────────────────────────────────────────────────── */
+#add-custom {
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 8px;
+  background: var(--surface);
+  flex-shrink: 0;
+}
+#custom-name {
+  flex: 1; background: var(--s3); border: 1.5px solid var(--border2);
+  border-radius: 7px; color: var(--text); font-family: 'Karla', sans-serif;
+  font-size: 13px; padding: 7px 12px;
+  transition: border-color 0.15s;
+}
+#custom-name:focus { outline: none; border-color: var(--blue-l); }
+#custom-name::placeholder { color: var(--dim2); }
+#custom-dur {
+  width: 64px; background: var(--s3); border: 1.5px solid var(--border2);
+  border-radius: 7px; color: var(--text); font-family: 'Karla', sans-serif;
+  font-weight: 700; font-size: 13px; padding: 7px 10px; text-align: center;
+}
+#custom-dur:focus { outline: none; border-color: var(--blue-l); }
+.add-btn {
+  background: var(--blue); color: #fff; border: none; border-radius: 7px;
+  padding: 7px 14px; font-family: 'Karla', sans-serif; font-weight: 800; font-size: 13px;
+  cursor: pointer; transition: all 0.14s; white-space: nowrap;
+}
+.add-btn:hover { background: var(--blue-l); }
+
+/* ── RIGHT: DRILL LIBRARY ────────────────────────────────────────────────── */
+#library-col {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.lib-header {
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.lib-title { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; color: var(--dim); margin-bottom: 8px; }
+
+#lib-search {
+  width: 100%; background: var(--s3); border: 1.5px solid var(--border);
+  border-radius: 7px; color: var(--text); font-family: 'Karla', sans-serif;
+  font-size: 12px; padding: 6px 10px;
+}
+#lib-search:focus { outline: none; border-color: var(--blue-l); }
+#lib-search::placeholder { color: var(--dim2); }
+
+.lib-cats {
+  display: flex; gap: 4px; flex-wrap: wrap;
+  padding: 8px 16px 6px; border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.cat-btn {
+  font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px;
+  padding: 3px 8px; border-radius: 20px;
+  border: 1px solid var(--border); background: transparent; color: var(--dim);
+  cursor: pointer; transition: all 0.12s;
+}
+.cat-btn:hover { color: var(--text); border-color: var(--border2); }
+.cat-btn.active { color: #fff; border-color: transparent; }
+
+#lib-scroll {
+  flex: 1; overflow-y: auto; padding: 8px 12px;
+  scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+}
+#lib-scroll::-webkit-scrollbar { width: 4px; }
+#lib-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.lib-group { margin-bottom: 4px; }
+.lib-group-label {
+  font-size: 9px; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 1.2px; color: var(--dim2);
+  padding: 10px 4px 4px;
+}
+
+/* drill cards in library */
+.drill-card {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: 8px;
+  border: 1.5px solid var(--border); background: var(--s2);
+  cursor: pointer; transition: all 0.12s;
+  margin-bottom: 3px; user-select: none;
+}
+.drill-card:hover {
+  background: var(--s3); border-color: var(--blue-l);
+  transform: translateX(3px);
+}
+.dc-accent { width: 3px; height: 28px; border-radius: 2px; flex-shrink: 0; }
+.dc-icon { font-size: 15px; flex-shrink: 0; }
+.dc-info { flex: 1; min-width: 0; }
+.dc-name { font-size: 12px; font-weight: 700; color: var(--text); }
+.dc-desc { font-size: 10px; color: var(--dim); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dc-dur  { font-size: 10px; font-weight: 800; color: var(--dim); background: var(--s3); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border); flex-shrink: 0; }
+.dc-add  { font-size: 18px; font-weight: 800; color: var(--dim2); flex-shrink: 0; transition: color 0.12s; }
+.drill-card:hover .dc-add { color: var(--blue-xl); }
+
+/* transition toggle in library */
+.transition-toggle {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; margin: 8px 0;
+  background: var(--s2); border: 1.5px solid var(--border);
+  border-radius: 8px; cursor: pointer; transition: all 0.15s;
+}
+.transition-toggle:hover { border-color: var(--border2); }
+.toggle-track {
+  width: 36px; height: 20px; border-radius: 10px;
+  background: var(--s4); border: 2px solid var(--border2);
+  position: relative; flex-shrink: 0; transition: all 0.2s;
+}
+.toggle-track.on { background: var(--blue); border-color: var(--blue); }
+.toggle-thumb {
+  position: absolute; top: 2px; left: 2px;
+  width: 12px; height: 12px; border-radius: 50%;
+  background: var(--dim); transition: all 0.2s;
+}
+.toggle-track.on .toggle-thumb { left: 18px; background: #fff; }
+.toggle-label { font-size: 11px; font-weight: 700; color: var(--dim); flex: 1; }
+.toggle-label span { color: var(--dim2); font-weight: 400; font-size: 10px; }
+
+/* ── PRINT STYLES ────────────────────────────────────────────────────────── */
+@media print {
+  #header, #library-col, #add-custom, #empty-state, .item-drag, .item-del, .item-dur, .item-notes-row { display: none !important; }
+  html, body { overflow: visible !important; height: auto !important; background: #fff !important; color: #000 !important; }
+  #app { display: block !important; height: auto !important; }
+  #agenda-col { overflow: visible !important; height: auto !important; }
+  #agenda-scroll { overflow: visible !important; padding: 0 !important; }
+  .agenda-item { border-color: #ddd !important; background: #fff !important; break-inside: avoid; margin-bottom: 4px !important; }
+  .item-name { color: #000 !important; }
+  .item-start { color: #000 !important; }
+  .timeline-connector { display: none !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="header">
+  <div class="logo">⚾</div>
+  <div class="brand-text">
+    <div class="brand-name">Bronco Braves</div>
+    <div class="brand-sub">Practice Planner</div>
+  </div>
+  <div class="header-divider"></div>
+
+  <div class="start-wrap">
+    <span class="start-label">Start</span>
+    <input type="time" id="start-time" value="17:00">
+  </div>
+
+  <div class="header-divider"></div>
+
+  <div class="summary">
+    <div class="chip chip-total">⏱ <span id="chip-total">0 min</span></div>
+    <div class="chip chip-blocks">📋 <span id="chip-blocks">0 blocks</span></div>
+    <div class="chip chip-end">🏁 <span id="chip-end">—</span></div>
+  </div>
+
+  <div class="spacer"></div>
+
+  <button class="hbtn danger" onclick="clearAll()">✕ Clear</button>
+  <button class="hbtn" onclick="printPlan()">🖨 Print</button>
+  <button class="hbtn primary" onclick="exportPDF()">↓ Export</button>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+
+  <!-- LEFT: AGENDA -->
+  <div id="agenda-col">
+    <div id="agenda-scroll">
+      <div id="empty-state">
+        <div class="empty-icon">📋</div>
+        <div class="empty-title">No drills yet</div>
+        <div class="empty-sub">Pick drills from the library →<br>or type a custom drill below</div>
+      </div>
+      <div id="agenda-list" style="display:none"></div>
+    </div>
+
+    <!-- ADD CUSTOM -->
+    <div id="add-custom">
+      <input type="text" id="custom-name" placeholder="Custom drill or activity…" maxlength="60">
+      <input type="number" id="custom-dur" value="10" min="1" max="180" placeholder="min">
+      <button class="add-btn" onclick="addCustom()">+ Add</button>
+    </div>
+  </div>
+
+  <!-- RIGHT: LIBRARY -->
+  <div id="library-col">
+    <div class="lib-header">
+      <div class="lib-title">Drill Library</div>
+      <input type="text" id="lib-search" placeholder="Search…" oninput="renderLibrary()">
+    </div>
+
+    <div class="lib-cats" id="lib-cats"></div>
+
+    <!-- Auto-transition toggle -->
+    <div class="transition-toggle" onclick="toggleAutoTransition()" style="margin:8px 12px 0;margin-bottom:0">
+      <div class="toggle-track" id="trans-track"><div class="toggle-thumb"></div></div>
+      <div class="toggle-label">Auto-transitions <span id="trans-dur-label">(3 min)</span></div>
+    </div>
+
+    <div id="lib-scroll"></div>
+  </div>
+
+</div>
+
+<script>
+/* ── DATA ────────────────────────────────────────────────────────────────── */
+const DRILLS = [
+  // Warmup
+  { id:'arrive',    cat:'warmup',   icon:'🏟️', name:'Arrival & Setup',       dur:5,  desc:'Gear out, field prep' },
+  { id:'stretch',   cat:'warmup',   icon:'🤸', name:'Dynamic Warm-Up',        dur:8,  desc:'Arm circles, lunges, sprints' },
+  { id:'catch',     cat:'warmup',   icon:'⚾', name:'Catch / Arm Warm-Up',    dur:5,  desc:'Easy toss, build to distance' },
+  { id:'meeting',   cat:'warmup',   icon:'📣', name:'Pre-Practice Talk',      dur:5,  desc:'Focus, goals for today' },
+  // Hitting
+  { id:'tee',       cat:'hitting',  icon:'🪵', name:'Tee Work',               dur:15, desc:'Individual tee stations' },
+  { id:'softtoss',  cat:'hitting',  icon:'🥎', name:'Soft Toss / Front Toss', dur:15, desc:'Coach-fed, focus on contact' },
+  { id:'bp',        cat:'hitting',  icon:'🏏', name:'Live BP',                dur:20, desc:'Full batting practice' },
+  { id:'cage',      cat:'hitting',  icon:'🎯', name:'Cage Work',              dur:15, desc:'Individual cage rounds' },
+  // Defense
+  { id:'individuals', cat:'defense', icon:'🧤', name:'Individuals',            dur:15, desc:'Position-specific individual work' },
+  { id:'infield',   cat:'defense',  icon:'🛡️', name:'Infield Practice',       dur:20, desc:'Ground balls, throws around' },
+  { id:'outfield',  cat:'defense',  icon:'✈️', name:'Outfield Fly Balls',      dur:15, desc:'Fly ball reads and routes' },
+  { id:'1st3rd',    cat:'defense',  icon:'⚡', name:'1st & 3rd Defense',       dur:15, desc:'Situational D reps' },
+  { id:'fulldef',   cat:'defense',  icon:'🔄', name:'Full-Field Defense',      dur:20, desc:'Rotations, all positions' },
+  { id:'cutoffs',   cat:'defense',  icon:'📐', name:'Cutoffs & Relays',        dur:12, desc:'Proper cut angles, communication' },
+  { id:'bunting',   cat:'defense',  icon:'🏃', name:'Bunt Defense',            dur:10, desc:'3rd base bunt coverage' },
+  // Baserunning
+  { id:'leads',     cat:'baserun',  icon:'💨', name:'Leads & Steals',          dur:12, desc:'Primary, secondary, jump reads' },
+  { id:'flyball',   cat:'baserun',  icon:'🦅', name:'Fly Ball Baserunning',    dur:12, desc:'Tagging up, go-or-stay reads' },
+  { id:'linedrive', cat:'baserun',  icon:'📏', name:'Line Drive Reads',        dur:10, desc:'Freeze, react, recover' },
+  { id:'rounding',  cat:'baserun',  icon:'🔁', name:'Rounding Bases',          dur:10, desc:'Proper turn technique' },
+  // Pitching
+  { id:'bullpen',   cat:'pitching', icon:'🎯', name:'Bullpen / Mound Work',    dur:20, desc:'Pitchers work live mound' },
+  { id:'pbk',       cat:'pitching', icon:'🤾', name:'Pickoffs & Holds',        dur:10, desc:'Pitcher holds, pickoff timing' },
+  // Game Sim
+  { id:'scrimmage', cat:'game',     icon:'🎮', name:'Scrimmage / Game Sim',    dur:30, desc:'Live game situation play' },
+  { id:'situational',cat:'game',    icon:'♟️', name:'Situational Hitting',      dur:15, desc:'Specific count/scenario reps' },
+  // Admin
+  { id:'water',     cat:'admin',    icon:'💧', name:'Water Break',             dur:3,  desc:'Hydration' },
+  { id:'postgame',  cat:'admin',    icon:'🤝', name:'Post-Practice Talk',      dur:5,  desc:'Recap, positives, next steps' },
+];
+
+const CATS = [
+  { id:'warmup',   label:'Warmup',    color:'var(--cat-warmup)' },
+  { id:'hitting',  label:'Hitting',   color:'var(--cat-hitting)' },
+  { id:'defense',  label:'Defense',   color:'var(--cat-defense)' },
+  { id:'baserun',  label:'Baserun',   color:'var(--cat-baserun)' },
+  { id:'pitching', label:'Pitching',  color:'var(--cat-pitching)' },
+  { id:'game',     label:'Game Sim',  color:'var(--cat-game)' },
+  { id:'admin',    label:'Admin',     color:'var(--cat-admin)' },
+];
+
+const CAT_COLOR = {};
+CATS.forEach(c => CAT_COLOR[c.id] = c.color);
+
+/* ── STATE ───────────────────────────────────────────────────────────────── */
+let agenda      = [];   // [{uid, name, dur, icon, cat, isTransition, notes}]
+let activeCat   = 'all';
+let autoTrans   = true;
+let transDur    = 3;
+let dragSrcIdx  = null;
+let uidCtr      = 1;
+const uid = () => uidCtr++;
+
+function makeTransition() {
+  return { uid: uid(), name: 'Transition', dur: transDur, icon: '↔️', cat: 'admin', isTransition: true, notes: '' };
+}
+
+/* ── TIME HELPERS ────────────────────────────────────────────────────────── */
+function parseStart() {
+  const v = document.getElementById('start-time').value || '17:00';
+  const [h, m] = v.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function fmtTime(totalMin) {
+  const h = Math.floor(totalMin / 60) % 24;
+  const m = totalMin % 60;
+  const ap = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 || 12;
+  return `${h12}:${String(m).padStart(2,'0')} ${ap}`;
+}
+
+function fmtDur(min) {
+  if (min < 60) return min + 'm';
+  const h = Math.floor(min / 60), m = min % 60;
+  return h + 'h' + (m ? m + 'm' : '');
+}
+
+/* ── ADD DRILLS ──────────────────────────────────────────────────────────── */
+function addDrill(drillId) {
+  const d = DRILLS.find(x => x.id === drillId);
+  if (!d) return;
+
+  // Insert transition before if autoTrans and agenda has items and last isn't a transition
+  if (autoTrans && agenda.length > 0 && !agenda[agenda.length - 1].isTransition) {
+    agenda.push(makeTransition());
+  }
+
+  agenda.push({ uid: uid(), name: d.name, dur: d.dur, icon: d.icon, cat: d.cat, isTransition: false, notes: '' });
+  renderAgenda();
+}
+
+function addCustom() {
+  const nameEl = document.getElementById('custom-name');
+  const durEl  = document.getElementById('custom-dur');
+  const name = nameEl.value.trim();
+  const dur  = Math.max(1, parseInt(durEl.value) || 10);
+  if (!name) { nameEl.focus(); return; }
+
+  if (autoTrans && agenda.length > 0 && !agenda[agenda.length - 1].isTransition) {
+    agenda.push(makeTransition());
+  }
+
+  agenda.push({ uid: uid(), name, dur, icon: '📌', cat: 'custom', isTransition: false, notes: '' });
+  nameEl.value = '';
+  durEl.value = '10';
+  renderAgenda();
+  nameEl.focus();
+}
+
+function removeItem(u) {
+  const idx = agenda.findIndex(x => x.uid === u);
+  if (idx < 0) return;
+
+  // If removing a non-transition, also clean up adjacent orphaned transitions
+  const item = agenda[idx];
+  if (!item.isTransition) {
+    // Remove preceding transition if it exists and would be orphaned
+    if (idx > 0 && agenda[idx-1].isTransition) {
+      const prevIsOnlyForThis = idx === 1 || agenda[idx-2].isTransition;
+      if (prevIsOnlyForThis || idx === 1) agenda.splice(idx-1, 1);
+      else agenda.splice(idx-1, 1);
+      agenda.splice(agenda.findIndex(x => x.uid === u), 1);
+    } else {
+      agenda.splice(idx, 1);
+      // Remove following transition if now adjacent to nothing or another transition
+      if (idx < agenda.length && agenda[idx].isTransition) {
+        const nextNonTrans = agenda.slice(idx+1).findIndex(x => !x.isTransition);
+        if (nextNonTrans === -1 || idx === 0) agenda.splice(idx, 1);
+      }
+    }
+  } else {
+    agenda.splice(idx, 1);
+  }
+  renderAgenda();
+}
+
+function changeDur(u, delta) {
+  const item = agenda.find(x => x.uid === u);
+  if (item) { item.dur = Math.max(1, item.dur + delta); renderAgenda(); }
+}
+
+function updateName(u, val) {
+  const item = agenda.find(x => x.uid === u);
+  if (item) item.name = val;
+  updateSummary();
+}
+
+function updateNotes(u, val) {
+  const item = agenda.find(x => x.uid === u);
+  if (item) item.notes = val;
+}
+
+function clearAll() {
+  if (agenda.length === 0) return;
+  if (!confirm('Clear entire practice plan?')) return;
+  agenda = [];
+  renderAgenda();
+}
+
+/* ── RENDER AGENDA ───────────────────────────────────────────────────────── */
+function renderAgenda() {
+  // Flush any unsaved textarea values into the agenda array before rebuilding DOM
+  document.querySelectorAll('.item-notes').forEach(ta => {
+    const uid = parseInt(ta.closest('.agenda-item')?.dataset?.uid);
+    if (uid) {
+      const item = agenda.find(x => x.uid === uid);
+      if (item) item.notes = ta.value;
+    }
+  });
+
+  const list      = document.getElementById('agenda-list');
+  const emptyEl   = document.getElementById('empty-state');
+  list.innerHTML  = '';
+
+  if (agenda.length === 0) {
+    emptyEl.style.display = 'flex';
+    list.style.display    = 'none';
+    updateSummary();
+    return;
+  }
+  emptyEl.style.display = 'none';
+  list.style.display    = 'flex';
+
+  let cursor = parseStart();
+
+  agenda.forEach((item, idx) => {
+    // Timeline connector
+    if (idx > 0) {
+      const tc = document.createElement('div');
+      tc.className = 'timeline-connector';
+      tc.innerHTML = '<div class="tc-line"></div>';
+      list.appendChild(tc);
+    }
+
+    const el = document.createElement('div');
+    el.className = 'agenda-item' + (item.isTransition ? ' is-transition' : '');
+    el.draggable = true;
+    el.dataset.idx = idx;
+    el.dataset.uid = item.uid;
+
+    const startStr = fmtTime(cursor);
+    const endStr   = fmtTime(cursor + item.dur);
+    cursor += item.dur;
+
+    const accentColor = item.isTransition
+      ? 'var(--border2)'
+      : (CAT_COLOR[item.cat] || 'var(--dim2)');
+
+    el.innerHTML = `
+      <div class="item-accent" style="background:${accentColor}"></div>
+      <div class="item-drag" title="Drag to reorder">⠿</div>
+      <div class="item-icon">${item.icon}</div>
+      <div class="item-body">
+        ${item.isTransition
+          ? `<div class="item-name" style="color:var(--dim);font-style:italic">${item.name}</div>`
+          : `<input class="item-name editable" value="${esc(item.name)}" 
+               onchange="updateName(${item.uid}, this.value)"
+               oninput="updateName(${item.uid}, this.value)">`
+        }
+        <div class="item-meta">${item.isTransition ? 'transition' : (item.cat === 'custom' ? 'custom' : item.cat)}</div>
+      </div>
+      <div class="item-time">
+        <div class="item-start">${startStr}</div>
+        <div class="item-end">→ ${endStr}</div>
+      </div>
+      <div class="item-dur">
+        <button class="dur-btn" onclick="changeDur(${item.uid}, -1)">−</button>
+        <div class="dur-val">${item.dur}m</div>
+        <button class="dur-btn" onclick="changeDur(${item.uid}, 1)">+</button>
+      </div>
+      <button class="item-del" onclick="removeItem(${item.uid})">×</button>
+    `;
+
+    // Notes row (hidden for transitions)
+    if (!item.isTransition) {
+      const notesRow = document.createElement('div');
+      notesRow.className = 'item-notes-row';
+      notesRow.innerHTML = `<textarea class="item-notes" rows="1" 
+        placeholder="Coach notes for this block…"
+        oninput="updateNotes(${item.uid}, this.value)">${esc(item.notes)}</textarea>`;
+      el.appendChild(notesRow);
+    }
+
+    // Drag events
+    el.addEventListener('dragstart', e => {
+      dragSrcIdx = idx;
+      setTimeout(() => el.classList.add('dragging'), 0);
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    el.addEventListener('dragend', () => {
+      el.classList.remove('dragging');
+      document.querySelectorAll('.agenda-item').forEach(x => x.classList.remove('drag-over'));
+    });
+    el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('drag-over'); });
+    el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+    el.addEventListener('drop', e => {
+      e.preventDefault(); el.classList.remove('drag-over');
+      if (dragSrcIdx === null || dragSrcIdx === idx) return;
+      const moved = agenda.splice(dragSrcIdx, 1)[0];
+      const newIdx = dragSrcIdx < idx ? idx : idx;
+      agenda.splice(newIdx, 0, moved);
+      dragSrcIdx = null;
+      renderAgenda();
+    });
+
+    list.appendChild(el);
+  });
+
+  updateSummary();
+}
+
+function updateSummary() {
+  const total = agenda.reduce((s, x) => s + x.dur, 0);
+  const nonTrans = agenda.filter(x => !x.isTransition).length;
+  const end = fmtTime(parseStart() + total);
+  document.getElementById('chip-total').textContent  = fmtDur(total);
+  document.getElementById('chip-blocks').textContent = nonTrans + ' block' + (nonTrans !== 1 ? 's' : '');
+  document.getElementById('chip-end').textContent    = agenda.length ? end : '—';
+}
+
+/* ── RENDER LIBRARY ──────────────────────────────────────────────────────── */
+function renderCats() {
+  const el = document.getElementById('lib-cats');
+  el.innerHTML = '';
+
+  const makeBtn = (id, label, color) => {
+    const b = document.createElement('button');
+    b.className = 'cat-btn' + (activeCat === id ? ' active' : '');
+    if (activeCat === id) b.style.background = color || 'var(--dim)';
+    b.textContent = label;
+    b.onclick = () => { activeCat = id; renderLibrary(); };
+    el.appendChild(b);
+  };
+
+  makeBtn('all', 'All', 'var(--dim)');
+  CATS.forEach(c => makeBtn(c.id, c.label, c.color));
+}
+
+function renderLibrary() {
+  renderCats();
+  const q = document.getElementById('lib-search').value.toLowerCase().trim();
+  const scroll = document.getElementById('lib-scroll');
+  scroll.innerHTML = '';
+
+  let filtered = DRILLS.filter(d =>
+    (activeCat === 'all' || d.cat === activeCat) &&
+    (!q || d.name.toLowerCase().includes(q) || d.desc.toLowerCase().includes(q))
+  );
+
+  if (!filtered.length) {
+    scroll.innerHTML = '<div style="text-align:center;padding:24px;color:var(--dim2);font-size:12px">No drills match</div>';
+    return;
+  }
+
+  if (activeCat === 'all' && !q) {
+    CATS.forEach(cat => {
+      const group = filtered.filter(d => d.cat === cat.id);
+      if (!group.length) return;
+      const lbl = document.createElement('div');
+      lbl.className = 'lib-group-label';
+      lbl.textContent = cat.label;
+      scroll.appendChild(lbl);
+      group.forEach(d => scroll.appendChild(makeDrillCard(d, cat.color)));
+    });
+  } else {
+    filtered.forEach(d => {
+      const cat = CATS.find(c => c.id === d.cat);
+      scroll.appendChild(makeDrillCard(d, cat ? cat.color : 'var(--dim)'));
+    });
+  }
+}
+
+function makeDrillCard(d, color) {
+  const card = document.createElement('div');
+  card.className = 'drill-card';
+  card.innerHTML = `
+    <div class="dc-accent" style="background:${color}"></div>
+    <div class="dc-icon">${d.icon}</div>
+    <div class="dc-info">
+      <div class="dc-name">${d.name}</div>
+      <div class="dc-desc">${d.desc}</div>
+    </div>
+    <div class="dc-dur">${d.dur}m</div>
+    <div class="dc-add">+</div>
+  `;
+  card.onclick = () => addDrill(d.id);
+  return card;
+}
+
+/* ── AUTO TRANSITION TOGGLE ──────────────────────────────────────────────── */
+function toggleAutoTransition() {
+  autoTrans = !autoTrans;
+  document.getElementById('trans-track').className = 'toggle-track' + (autoTrans ? ' on' : '');
+}
+
+/* ── PRINT ───────────────────────────────────────────────────────────────── */
+function printPlan() {
+  const win = window.open('', '_blank');
+  win.document.write(buildPrintHTML());
+  win.document.close();
+  win.focus();
+  setTimeout(() => win.print(), 400);
+}
+
+function exportPDF() {
+  // Falls back to print dialog which can save as PDF
+  printPlan();
+}
+
+function buildPrintHTML() {
+  const dateStr = new Date().toLocaleDateString('en-US', {weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  const total   = agenda.reduce((s,x) => s+x.dur, 0);
+  const blocks  = agenda.filter(x => !x.isTransition).length;
+  let cursor    = parseStart();
+
+  const rows = agenda.map(item => {
+    const start = fmtTime(cursor);
+    cursor += item.dur;
+    const isT = item.isTransition;
+    return `
+      <tr class="${isT ? 'trans-row' : 'drill-row'}">
+        <td class="col-time">${start}</td>
+        <td class="col-dur">${item.dur}m</td>
+        <td class="col-name">
+          ${isT
+            ? `<span class="trans-label">↔ ${item.name}</span>`
+            : `<span class="drill-icon">${item.icon}</span><strong>${item.name}</strong>`}
+        </td>
+        <td class="col-notes">${item.notes ? `<span class="notes-text">${item.notes}</span>` : ''}</td>
+      </tr>`;
+  }).join('');
+
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Bronco Braves Practice Plan</title>
+<style>
+  @page { size: 8.5in 11in; margin: 0.6in 0.65in; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    color: #111;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  /* ── HEADER ── */
+  .doc-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding-bottom: 16px;
+    border-bottom: 4px solid #0a4da7;
+    margin-bottom: 24px;
+  }
+  .doc-title {
+    font-size: 28px;
+    font-weight: 900;
+    color: #0a4da7;
+    letter-spacing: -0.5px;
+    line-height: 1;
+  }
+  .doc-meta {
+    font-size: 13px;
+    color: #555;
+    margin-top: 6px;
+    font-weight: 500;
+  }
+  .doc-meta strong { color: #111; }
+  .doc-stats {
+    text-align: right;
+    font-size: 13px;
+    color: #444;
+    line-height: 2;
+  }
+  .doc-stats .stat-val {
+    font-size: 18px;
+    font-weight: 800;
+    color: #0a4da7;
+    display: block;
+    line-height: 1.2;
+  }
+
+  /* ── TABLE ── */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead tr {
+    border-bottom: 2px solid #0a4da7;
+  }
+  th {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #0a4da7;
+    font-weight: 800;
+    padding: 0 12px 10px 0;
+    text-align: left;
+  }
+  th.col-notes { padding-left: 16px; border-left: 2px solid #0a4da7; }
+
+  /* drill rows */
+  .drill-row td {
+    padding: 18px 12px 18px 0;
+    border-bottom: 1px solid #e8e8e8;
+    vertical-align: top;
+  }
+  /* transition rows */
+  .trans-row td {
+    padding: 8px 12px 8px 0;
+    border-bottom: 1px solid #f0f0f0;
+    background: #fafafa;
+  }
+
+  .col-time {
+    width: 90px;
+    font-size: 15px;
+    font-weight: 800;
+    color: #0a4da7;
+    white-space: nowrap;
+  }
+  .trans-row .col-time {
+    font-size: 12px;
+    font-weight: 600;
+    color: #aaa;
+  }
+
+  .col-dur {
+    width: 48px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #888;
+  }
+  .trans-row .col-dur {
+    font-size: 11px;
+    color: #bbb;
+  }
+
+  .col-name {
+    font-size: 17px;
+    font-weight: 700;
+    color: #111;
+  }
+  .trans-row .col-name {
+    font-size: 12px;
+  }
+  .drill-icon {
+    margin-right: 6px;
+    font-size: 17px;
+  }
+  .trans-label {
+    color: #aaa;
+    font-style: italic;
+    font-weight: 500;
+    font-size: 12px;
+  }
+
+  .col-notes {
+    width: 38%;
+    padding-left: 16px;
+    border-left: 2px solid #e0e0e0;
+    font-size: 13px;
+    color: #333;
+    vertical-align: top;
+  }
+  .trans-row .col-notes {
+    border-left: 2px solid #f0f0f0;
+  }
+  .notes-text {
+    font-style: italic;
+    color: #444;
+    line-height: 1.5;
+  }
+
+  /* ── FOOTER ── */
+  .doc-footer {
+    margin-top: 28px;
+    padding-top: 12px;
+    border-top: 1px solid #ddd;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #aaa;
+  }
+</style>
+</head>
+<body>
+
+<div class="doc-header">
+  <div>
+    <div class="doc-title">⚾ Bronco Braves — Practice Plan</div>
+    <div class="doc-meta">${dateStr} &nbsp;·&nbsp; Start: <strong>${fmtTime(parseStart())}</strong> &nbsp;·&nbsp; ${blocks} drill${blocks!==1?'s':''}</div>
+  </div>
+  <div class="doc-stats">
+    <span>Total practice time</span>
+    <span class="stat-val">${fmtDur(total)}</span>
+    <span>Wraps up at <strong style="color:#0a4da7">${fmtTime(parseStart() + total)}</strong></span>
+  </div>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th>Time</th>
+      <th>Dur</th>
+      <th>Activity</th>
+      <th class="col-notes">Coach Notes</th>
+    </tr>
+  </thead>
+  <tbody>${rows}</tbody>
+</table>
+
+<div class="doc-footer">
+  <span>Bronco Braves · 11–12u · Bronco Division</span>
+  <span>Total: ${fmtDur(total)} · End: ${fmtTime(parseStart() + total)}</span>
+</div>
+
+</body>
+</html>`;
+}
+
+/* ── UTILS ───────────────────────────────────────────────────────────────── */
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ── KEYBOARD SHORTCUT ───────────────────────────────────────────────────── */
+document.getElementById('custom-name').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addCustom();
+});
+
+document.getElementById('start-time').addEventListener('change', () => {
+  renderAgenda();
+});
+
+/* ── INIT ────────────────────────────────────────────────────────────────── */
+renderLibrary();
+updateSummary();
+
+
+</script>
+</body>
+</html>
